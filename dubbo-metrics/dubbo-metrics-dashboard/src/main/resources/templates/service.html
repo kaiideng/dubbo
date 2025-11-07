@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Service Details - Dubbo Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #333;
+        }
+        .back-link {
+            color: #007bff;
+            text-decoration: none;
+            margin-bottom: 20px;
+            display: inline-block;
+        }
+        .back-link:hover {
+            color: #0056b3;
+        }
+        .service-header {
+            background-color: #f5f5f5;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .service-info {
+            margin-bottom: 10px;
+        }
+        .method-list {
+            margin-top: 30px;
+        }
+        .method-item {
+            background-color: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #007bff;
+        }
+        .method-name {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .method-params {
+            margin-bottom: 10px;
+        }
+        .param-item {
+            display: inline-block;
+            background-color: #e9ecef;
+            padding: 5px 10px;
+            border-radius: 4px;
+            margin-right: 10px;
+            margin-bottom: 5px;
+        }
+        .return-type {
+            color: #666;
+            margin-bottom: 10px;
+        }
+        .test-section {
+            margin-top: 20px;
+            padding: 20px;
+            background-color: #e3f2fd;
+            border-radius: 8px;
+        }
+        .test-form {
+            margin-top: 15px;
+        }
+        .test-form textarea {
+            width: 100%;
+            height: 100px;
+            margin-bottom: 10px;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+        .test-form button {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .test-form button:hover {
+            background-color: #0056b3;
+        }
+        .stats-section {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f0f8ff;
+            border-radius: 8px;
+        }
+        .stat-item {
+            display: inline-block;
+            margin-right: 30px;
+            margin-bottom: 10px;
+        }
+        .stat-label {
+            font-weight: bold;
+            margin-right: 5px;
+        }
+        .success-rate {
+            color: #28a745;
+        }
+        .failed-rate {
+            color: #dc3545;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/dubbo-dashboard/" class="back-link">&larr; Back to Applications</a>
+        <h1>Service Details</h1>
+        
+        <div class="service-header">
+            <div class="service-info">
+                <strong>Service Key:</strong> <span th:text="${service.serviceKey}"></span>
+            </div>
+            <div class="service-info">
+                <strong>Interface:</strong> <span th:text="${service.interfaceName}"></span>
+            </div>
+            <div class="service-info">
+                <strong>Version:</strong> <span th:text="${service.version}"></span>
+            </div>
+            <div class="service-info">
+                <strong>Group:</strong> <span th:text="${service.group}"></span>
+            </div>
+        </div>
+
+        <div class="stats-section">
+            <h2>Service Statistics</h2>
+            <div class="stat-item">
+                <span class="stat-label">Total Calls:</span> <span id="totalCalls">-</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Success Calls:</span> <span id="successCalls">-</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Failed Calls:</span> <span id="failedCalls">-</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Success Rate:</span> <span id="successRate" class="success-rate">-</span>%
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Avg Response Time:</span> <span id="avgResponseTime">-</span>ms
+            </div>
+        </div>
+
+        <div class="method-list">
+            <h2>Methods</h2>
+            <div th:each="method : ${service.methods}" class="method-item">
+                <div class="method-name" th:text="${method.methodName}"></div>
+                <div class="method-params">
+                    <strong>Parameters:</strong>
+                    <span th:each="param : ${method.parameters}" class="param-item">
+                        <span th:text="${param.type}"></span> <span th:text="${param.name}"></span>
+                    </span>
+                </div>
+                <div class="return-type">
+                    <strong>Return:</strong> <span th:text="${method.returnType.type}"></span>
+                </div>
+                <div class="test-section">
+                    <h3>Test Invocation</h3>
+                    <div class="test-form">
+                        <textarea placeholder="Enter JSON parameters..."></textarea>
+                        <button type="button" onclick="testMethod(this)">Invoke</button>
+                    </div>
+                    <div class="test-result" style="margin-top: 15px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Load service statistics
+        document.addEventListener('DOMContentLoaded', function() {
+            const serviceKey = document.querySelector('.service-header .service-info:nth-child(1) span').textContent;
+            fetch('/dubbo-dashboard/api/stats/' + encodeURIComponent(serviceKey))
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('totalCalls').textContent = data.totalCalls;
+                    document.getElementById('successCalls').textContent = data.successCalls;
+                    document.getElementById('failedCalls').textContent = data.failedCalls;
+                    document.getElementById('successRate').textContent = data.successRate;
+                    document.getElementById('avgResponseTime').textContent = data.avgResponseTime;
+                })
+                .catch(error => console.error('Error loading stats:', error));
+        });
+
+        // Test method invocation
+        function testMethod(button) {
+            const serviceKey = document.querySelector('.service-header .service-info:nth-child(1) span').textContent;
+            const textarea = button.previousElementSibling;
+            const params = textarea.value;
+            const resultDiv = button.parentElement.nextElementSibling;
+
+            resultDiv.innerHTML = '<div>Invoking...</div>';
+
+            fetch('/dubbo-dashboard/api/test/' + encodeURIComponent(serviceKey), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: params
+            })
+            .then(response => response.json())
+            .then(data => {
+                resultDiv.innerHTML = '<div style="color: green;">Success! Result: ' + JSON.stringify(data) + '</div>';
+            })
+            .catch(error => {
+                resultDiv.innerHTML = '<div style="color: red;">Error: ' + error.message + '</div>';
+            });
+        }
+    </script>
+</body>
+</html>
